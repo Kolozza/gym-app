@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Gym Trainer</title>
+  <title>My Gym Trainer v2</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     :root {
@@ -117,6 +117,13 @@
       border-radius: 999px;
       background: var(--success);
       box-shadow: 0 0 0 4px rgba(34,197,94,0.35);
+    }
+
+    .current-day-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
     }
 
     .current-day-label {
@@ -327,6 +334,7 @@
       gap: 6px;
       align-items: center;
       margin-bottom: 4px;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
     .set-label {
@@ -378,6 +386,11 @@
       color: #bbf7d0;
     }
 
+    .set-row.guided-current {
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.5);
+    }
+
     .alt-toggle {
       margin-top: 4px;
       font-size: 0.75rem;
@@ -414,6 +427,94 @@
       font-size: 0.73rem;
     }
 
+    .exercise-stats {
+      margin-top: 6px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      background: rgba(15,23,42,0.98);
+      border: 1px solid rgba(55,65,81,0.85);
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .exercise-stats-main {
+      color: #e5e7eb;
+      margin-bottom: 2px;
+    }
+
+    .exercise-stats-secondary {
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+
+    .stats-toggle {
+      margin-top: 4px;
+    }
+
+    .stats-list {
+      margin-top: 4px;
+      border-top: 1px dashed rgba(55,65,81,0.8);
+      padding-top: 4px;
+    }
+
+    .stats-item {
+      margin-bottom: 2px;
+    }
+
+    .guided-panel {
+      margin-top: 14px;
+      position: sticky;
+      bottom: 0;
+      background: linear-gradient(180deg, rgba(15,23,42,0.97), rgba(15,23,42,1));
+      border-radius: 16px;
+      padding: 8px 10px;
+      border: 1px solid rgba(55,65,81,0.95);
+      box-shadow: 0 -6px 18px rgba(0,0,0,0.6);
+      z-index: 10;
+    }
+
+    .guided-header {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .guided-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .guided-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.78rem;
+    }
+
+    .guided-ex-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #e5e7eb;
+    }
+
+    .guided-set-info {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .guided-weight-hint {
+      color: #9ca3af;
+      font-size: 0.72rem;
+    }
+
+    .guided-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .footer-note {
       margin-top: 16px;
       font-size: 0.7rem;
@@ -441,6 +542,13 @@
       .set-input input {
         font-size: 0.7rem;
       }
+      .guided-main {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .guided-actions {
+        flex-direction: row;
+      }
     }
   </style>
 </head>
@@ -449,7 +557,7 @@
     <header>
       <h1>My Training Plan</h1>
       <div class="subtitle">
-        Select the day, follow the list, log weight & reps, tap sets when done. The app tracks progress and rest.
+        Select the day, follow the list, log weight & reps, tap sets when done. Guided mode shows one set at a time.
       </div>
       <div class="tabs" id="dayTabs"></div>
       <div class="session-meta">
@@ -457,7 +565,10 @@
           <div class="badge-dot"></div>
           <span>Workout in progress</span>
         </div>
-        <div class="current-day-label" id="currentDayLabel"></div>
+        <div class="current-day-block">
+          <div class="current-day-label" id="currentDayLabel"></div>
+          <button id="guidedToggleBtn" class="btn btn-ghost btn-small">Guided: Off</button>
+        </div>
       </div>
     </header>
 
@@ -479,7 +590,7 @@
           <span style="font-size:0.75rem; color:var(--muted);">Rest timer</span>
           <span class="timer-main" id="timerDisplay">Ready</span>
           <span style="font-size:0.7rem; color:var(--muted);">
-            Starts automatically after a set. Default rest: <span id="restDefaultLabel">90</span>s
+            Uses rest time of the last exercise. Last rest: <span id="restDefaultLabel">90</span>s
           </span>
         </div>
         <div class="timer-controls">
@@ -491,15 +602,33 @@
 
     <main class="content" id="exercisesContainer"></main>
 
+    <section class="guided-panel" id="guidedPanel" style="display:none;">
+      <div class="guided-header">Guided mode · Next step</div>
+      <div class="guided-main">
+        <div class="guided-info">
+          <div class="guided-ex-name" id="guidedExerciseName">All sets done</div>
+          <div class="guided-set-info" id="guidedSetInfo"></div>
+          <div class="guided-weight-hint" id="guidedWeightHint"></div>
+        </div>
+        <div class="guided-actions">
+          <button class="btn btn-ghost btn-small" id="guidedStartBtn">Start set</button>
+          <button class="btn btn-primary btn-small" id="guidedDoneBtn">Set done</button>
+        </div>
+      </div>
+    </section>
+
     <div class="footer-note">
-      All data is stored only on this device (localStorage). Change weights freely; your last values appear next time.
+      All data is stored only on this device (localStorage). Change weights freely; your last values and history are used for suggestions.
     </div>
   </div>
 
   <script>
     "use strict";
 
-    // -------- WORKOUT DATA (YOUR 4-DAY PLAN) --------
+    const STORAGE_KEY = "nico_gym_app_v2";
+    const REST_FALLBACK = 90;
+
+    // -------- WORKOUT DATA --------
     const workouts = [
       {
         id: "push",
@@ -962,16 +1091,15 @@
       }
     ];
 
-    const STORAGE_KEY = "nico_gym_app_v2";
-    const REST_FALLBACK = 90;
-
     // ---- STATE ----
     let appState = {
       currentDayId: workouts[0].id,
-      data: {}
+      guidedMode: false,
+      data: {},
+      history: {}
     };
 
-    // ---- DOM ----
+    // ---- DOM ELEMENTS ----
     const dayTabs = document.getElementById("dayTabs");
     const exercisesContainer = document.getElementById("exercisesContainer");
     const currentDayLabel = document.getElementById("currentDayLabel");
@@ -983,6 +1111,13 @@
     const timerStartBtn = document.getElementById("timerStartBtn");
     const timerResetBtn = document.getElementById("timerResetBtn");
     const restDefaultLabel = document.getElementById("restDefaultLabel");
+    const guidedToggleBtn = document.getElementById("guidedToggleBtn");
+    const guidedPanel = document.getElementById("guidedPanel");
+    const guidedExerciseName = document.getElementById("guidedExerciseName");
+    const guidedSetInfo = document.getElementById("guidedSetInfo");
+    const guidedWeightHint = document.getElementById("guidedWeightHint");
+    const guidedStartBtn = document.getElementById("guidedStartBtn");
+    const guidedDoneBtn = document.getElementById("guidedDoneBtn");
 
     // ---- TIMER STATE ----
     const restTimer = {
@@ -996,13 +1131,17 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { currentDayId: workouts[0].id, data: {} };
+        if (!raw) {
+          return { currentDayId: workouts[0].id, guidedMode: false, data: {}, history: {} };
+        }
         const parsed = JSON.parse(raw);
         if (!parsed.currentDayId) parsed.currentDayId = workouts[0].id;
         if (!parsed.data) parsed.data = {};
+        if (!parsed.history) parsed.history = {};
+        if (typeof parsed.guidedMode !== "boolean") parsed.guidedMode = false;
         return parsed;
       } catch (e) {
-        return { currentDayId: workouts[0].id, data: {} };
+        return { currentDayId: workouts[0].id, guidedMode: false, data: {}, history: {} };
       }
     }
 
@@ -1010,13 +1149,21 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
-        // ignore storage errors
+        // ignore
       }
     }
 
     // ---- HELPERS ----
     function getCurrentWorkout() {
       return workouts.find(w => w.id === appState.currentDayId) || workouts[0];
+    }
+
+    function findExerciseById(exerciseId) {
+      for (const w of workouts) {
+        const ex = w.exercises.find(e => e.id === exerciseId);
+        if (ex) return ex;
+      }
+      return null;
     }
 
     function ensureExerciseState(exerciseId) {
@@ -1037,6 +1184,103 @@
       const current = exData[setIndex] || { weight: "", reps: "", completed: false };
       exData[setIndex] = Object.assign({}, current, updates);
       saveState();
+    }
+
+    function getExerciseHistory(exerciseId) {
+      if (!appState.history) appState.history = {};
+      return appState.history[exerciseId] || [];
+    }
+
+    function parseRepRange(repString) {
+      if (!repString) return { low: 8, high: 12 };
+      const match = repString.match(/(\d+)\D+(\d+)/);
+      if (match) {
+        return { low: parseInt(match[1], 10), high: parseInt(match[2], 10) };
+      }
+      const single = repString.match(/(\d+)/);
+      if (single) {
+        const r = parseInt(single[1], 10);
+        return { low: r, high: r };
+      }
+      return { low: 8, high: 12 };
+    }
+
+    function getTopSetFromEntry(entry) {
+      if (!entry || !entry.sets) return null;
+      let top = null;
+      entry.sets.forEach(s => {
+        const w = parseFloat(s.weight);
+        const r = parseInt(s.reps, 10);
+        if (!w || !r) return;
+        if (!top || (w * r) > (top.weight * top.reps)) {
+          top = { weight: w, reps: r };
+        }
+      });
+      return top;
+    }
+
+    function getExerciseStats(exerciseId, exDef) {
+      const history = getExerciseHistory(exerciseId);
+      if (!history.length) return { best: null, last: null, recent: [] };
+
+      let best = null;
+      history.forEach(entry => {
+        const top = getTopSetFromEntry(entry);
+        if (!top) return;
+        if (!best || (top.weight * top.reps) > (best.weight * best.reps)) {
+          best = { weight: top.weight, reps: top.reps, timestamp: entry.timestamp };
+        }
+      });
+
+      const lastEntry = history[history.length - 1];
+      const lastTop = getTopSetFromEntry(lastEntry);
+      const recent = history.slice(-5).map(e => ({
+        timestamp: e.timestamp,
+        top: getTopSetFromEntry(e)
+      })).filter(x => x.top);
+
+      const last = lastTop ? { weight: lastTop.weight, reps: lastTop.reps, timestamp: lastEntry.timestamp } : null;
+      return { best, last, recent };
+    }
+
+    function getSuggestedWeightForExercise(exerciseId, exDef) {
+      const stats = getExerciseStats(exerciseId, exDef);
+      if (!stats.last) return null;
+
+      const { low, high } = parseRepRange(exDef.reps);
+      const last = stats.last;
+      let suggestion = last.weight;
+
+      if (last.reps >= high) {
+        suggestion = last.weight + 2.5;
+      } else if (last.reps <= low - 2) {
+        suggestion = Math.max(0, last.weight - 2.5);
+      }
+
+      return { suggested: suggestion, last };
+    }
+
+    function logExerciseSession(exerciseId, exDef) {
+      if (!appState.history) appState.history = {};
+      const exHistory = appState.history[exerciseId] || [];
+      const exData = appState.data[exerciseId] || {};
+
+      const sets = [];
+      for (let i = 0; i < exDef.sets; i++) {
+        const st = exData[i] || {};
+        sets.push({ weight: st.weight || "", reps: st.reps || "" });
+      }
+
+      const now = Date.now();
+      const last = exHistory[exHistory.length - 1];
+      if (last && Math.abs(now - last.timestamp) < 60000) {
+        // avoid duplicate log if toggled rapidly
+      } else {
+        exHistory.push({ timestamp: now, dayId: appState.currentDayId, sets });
+        if (exHistory.length > 25) exHistory.shift();
+        appState.history[exerciseId] = exHistory;
+        saveState();
+      }
     }
 
     function findNextSet(workout) {
@@ -1241,6 +1485,72 @@
           body.appendChild(altList);
         }
 
+        const stats = getExerciseStats(ex.id, ex);
+        const suggestion = getSuggestedWeightForExercise(ex.id, ex);
+        const statsDiv = document.createElement("div");
+        statsDiv.className = "exercise-stats";
+
+        if (!stats.best && !stats.last) {
+          statsDiv.textContent = "No training history yet for this exercise.";
+        } else {
+          const mainLine = document.createElement("div");
+          mainLine.className = "exercise-stats-main";
+          let txt = "";
+          if (stats.best) {
+            const bw = stats.best.weight.toFixed(1).replace(/\.0$/, "");
+            txt += `Best: ${bw} kg × ${stats.best.reps}`;
+          }
+          if (stats.last) {
+            const lastDate = new Date(stats.last.timestamp);
+            const dStr = lastDate.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+            const lw = stats.last.weight.toFixed(1).replace(/\.0$/, "");
+            if (txt) txt += " · ";
+            txt += `Last: ${lw} kg × ${stats.last.reps} (${dStr})`;
+          }
+          mainLine.textContent = txt;
+          statsDiv.appendChild(mainLine);
+
+          if (suggestion) {
+            const secLine = document.createElement("div");
+            secLine.className = "exercise-stats-secondary";
+            const sw = suggestion.suggested.toFixed(1).replace(/\.0$/, "");
+            secLine.textContent = `Suggested next weight ~${sw} kg (based on last top set)`;
+            statsDiv.appendChild(secLine);
+          }
+
+          if (stats.recent && stats.recent.length) {
+            const toggleWrap = document.createElement("div");
+            toggleWrap.className = "stats-toggle";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-ghost btn-small stats-toggle-btn";
+            btn.dataset.exerciseId = ex.id;
+            btn.textContent = "Show last 5 sessions";
+            toggleWrap.appendChild(btn);
+            statsDiv.appendChild(toggleWrap);
+
+            const list = document.createElement("div");
+            list.className = "stats-list";
+            list.dataset.exerciseId = ex.id;
+            list.style.display = "none";
+
+            stats.recent.forEach(entry => {
+              const top = entry.top;
+              if (!top) return;
+              const row = document.createElement("div");
+              row.className = "stats-item";
+              const d = new Date(entry.timestamp);
+              const dStr = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+              const w = top.weight.toFixed(1).replace(/\.0$/, "");
+              row.textContent = `${dStr}: ${w} kg × ${top.reps}`;
+              list.appendChild(row);
+            });
+
+            statsDiv.appendChild(list);
+          }
+        }
+
+        body.appendChild(statsDiv);
         card.appendChild(body);
         exercisesContainer.appendChild(card);
       });
@@ -1266,7 +1576,7 @@
       progressPercent.textContent = percent + "%";
       setsInfo.textContent = `${completedSets} / ${totalSets} sets done`;
 
-      const avgSecPerSet = 75; // rough average including rest
+      const avgSecPerSet = 75;
       const remainingSets = totalSets - completedSets;
       const remainingMin = Math.round((remainingSets * avgSecPerSet) / 60);
       timeEstimate.textContent = remainingMin > 0 ? `~${remainingMin} min left` : "Workout complete";
@@ -1331,10 +1641,101 @@
     }
 
     function autoStartTimerForExercise(exerciseId) {
-      const workout = getCurrentWorkout();
-      const ex = workout.exercises.find(e => e.id === exerciseId);
+      const ex = findExerciseById(exerciseId);
       const restSec = (ex && ex.restSec) ? ex.restSec : REST_FALLBACK;
       startTimer(restSec);
+    }
+
+    // ---- GUIDED MODE ----
+    function updateGuidedToggleUI() {
+      if (!guidedToggleBtn) return;
+      if (appState.guidedMode) {
+        guidedToggleBtn.textContent = "Guided: On";
+        guidedToggleBtn.classList.remove("btn-ghost");
+        guidedToggleBtn.classList.add("btn-primary");
+      } else {
+        guidedToggleBtn.textContent = "Guided: Off";
+        guidedToggleBtn.classList.remove("btn-primary");
+        guidedToggleBtn.classList.add("btn-ghost");
+      }
+    }
+
+    function updateGuidedUI() {
+      const workout = getCurrentWorkout();
+
+      const allRows = exercisesContainer.querySelectorAll(".set-row");
+      allRows.forEach(r => r.classList.remove("guided-current"));
+
+      if (!appState.guidedMode) {
+        guidedPanel.style.display = "none";
+        return;
+      }
+
+      const next = findNextSet(workout);
+      if (!next) {
+        guidedExerciseName.textContent = "All sets done";
+        guidedSetInfo.textContent = "You finished this workout.";
+        guidedWeightHint.textContent = "You can move to another day or adjust the plan.";
+        guidedStartBtn.disabled = true;
+        guidedDoneBtn.disabled = true;
+        guidedPanel.style.display = "block";
+        return;
+      }
+
+      const row = exercisesContainer.querySelector(
+        `.set-row[data-exercise-id="${next.exercise.id}"][data-set-index="${next.setIndex}"]`
+      );
+      if (row) {
+        row.classList.add("guided-current");
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      guidedExerciseName.textContent = next.exercise.name;
+      guidedSetInfo.textContent = `Set ${next.setIndex + 1} of ${next.exercise.sets} · Target ${next.exercise.reps}`;
+
+      const suggestion = getSuggestedWeightForExercise(next.exercise.id, next.exercise);
+      let hintText = "No previous data yet. Start with a conservative weight.";
+      if (suggestion) {
+        const s = suggestion.suggested.toFixed(1).replace(/\.0$/, "");
+        const lw = suggestion.last.weight.toFixed(1).replace(/\.0$/, "");
+        hintText = `Suggested: ${s} kg (Last top set: ${lw} kg × ${suggestion.last.reps})`;
+      }
+      guidedWeightHint.textContent = hintText;
+
+      restDefaultLabel.textContent = String(next.exercise.restSec || REST_FALLBACK);
+
+      guidedStartBtn.disabled = false;
+      guidedDoneBtn.disabled = false;
+      guidedPanel.style.display = "block";
+    }
+
+    function toggleSetCompleted(exerciseId, setIndex) {
+      const exDef = findExerciseById(exerciseId);
+      if (!exDef) return;
+
+      const current = getSetState(exerciseId, setIndex) || { weight: "", reps: "", completed: false };
+      const newCompleted = !current.completed;
+      updateSetState(exerciseId, setIndex, { completed: newCompleted });
+
+      if (newCompleted) {
+        const exData = appState.data[exerciseId] || {};
+        let allDone = true;
+        for (let i = 0; i < exDef.sets; i++) {
+          const st = exData[i];
+          if (!st || !st.completed) {
+            allDone = false;
+            break;
+          }
+        }
+        if (allDone) {
+          logExerciseSession(exerciseId, exDef);
+        }
+        autoStartTimerForExercise(exerciseId);
+      }
+
+      renderExercises();
+      updateSessionProgress();
+      if (appState.guidedMode) updateGuidedUI();
     }
 
     // ---- LISTENERS ----
@@ -1350,6 +1751,7 @@
         renderExercises();
         updateSessionProgress();
         stopTimer();
+        updateGuidedUI();
       });
 
       exercisesContainer.addEventListener("input", (event) => {
@@ -1366,19 +1768,7 @@
         if (doneBtn) {
           const exerciseId = doneBtn.dataset.exerciseId;
           const setIndex = parseInt(doneBtn.dataset.setIndex, 10);
-          const row = doneBtn.closest(".set-row");
-          const current = getSetState(exerciseId, setIndex) || { weight: "", reps: "", completed: false };
-          const newCompleted = !current.completed;
-          updateSetState(exerciseId, setIndex, { completed: newCompleted });
-          if (newCompleted) {
-            row.classList.add("completed");
-            doneBtn.textContent = "✓ Done";
-            autoStartTimerForExercise(exerciseId);
-          } else {
-            row.classList.remove("completed");
-            doneBtn.textContent = "✓ Set";
-          }
-          updateSessionProgress();
+          toggleSetCompleted(exerciseId, setIndex);
           return;
         }
 
@@ -1390,6 +1780,18 @@
           const isHidden = list.style.display === "none";
           list.style.display = isHidden ? "block" : "none";
           altBtn.textContent = isHidden ? "Hide alternatives" : "Show alternatives";
+          return;
+        }
+
+        const statsBtn = event.target.closest(".stats-toggle-btn");
+        if (statsBtn) {
+          const exerciseId = statsBtn.dataset.exerciseId;
+          const list = exercisesContainer.querySelector(`.stats-list[data-exercise-id="${exerciseId}"]`);
+          if (!list) return;
+          const isHidden = list.style.display === "none";
+          list.style.display = isHidden ? "block" : "none";
+          statsBtn.textContent = isHidden ? "Hide last 5 sessions" : "Show last 5 sessions";
+          return;
         }
       });
 
@@ -1400,6 +1802,30 @@
 
       timerResetBtn.addEventListener("click", () => {
         stopTimer();
+      });
+
+      guidedToggleBtn.addEventListener("click", () => {
+        appState.guidedMode = !appState.guidedMode;
+        saveState();
+        updateGuidedToggleUI();
+        updateGuidedUI();
+      });
+
+      guidedStartBtn.addEventListener("click", () => {
+        // Stop rest; you're working now
+        if (restTimer.intervalId) {
+          clearInterval(restTimer.intervalId);
+          restTimer.intervalId = null;
+        }
+        restTimer.running = false;
+        timerDisplay.textContent = "Working";
+      });
+
+      guidedDoneBtn.addEventListener("click", () => {
+        const workout = getCurrentWorkout();
+        const next = findNextSet(workout);
+        if (!next) return;
+        toggleSetCompleted(next.exercise.id, next.setIndex);
       });
     }
 
@@ -1412,6 +1838,8 @@
       updateSessionProgress();
       attachListeners();
       stopTimer();
+      updateGuidedToggleUI();
+      updateGuidedUI();
     }
 
     initApp();
