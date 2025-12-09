@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Gym Trainer v2</title>
+  <title>My Gym Trainer v3</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     :root {
@@ -123,10 +123,16 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 4px;
+      gap: 2px;
     }
 
     .current-day-label {
+      text-align: right;
+    }
+
+    .current-day-lastdone {
+      font-size: 0.7rem;
+      color: var(--muted);
       text-align: right;
     }
 
@@ -467,7 +473,7 @@
       bottom: 0;
       background: linear-gradient(180deg, rgba(15,23,42,0.97), rgba(15,23,42,1));
       border-radius: 16px;
-      padding: 8px 10px;
+      padding: 8px 10px 10px;
       border: 1px solid rgba(55,65,81,0.95);
       box-shadow: 0 -6px 18px rgba(0,0,0,0.6);
       z-index: 10;
@@ -489,7 +495,7 @@
     .guided-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
       font-size: 0.78rem;
     }
 
@@ -507,6 +513,50 @@
     .guided-weight-hint {
       color: #9ca3af;
       font-size: 0.72rem;
+    }
+
+    .guided-input-row {
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .guided-input-label {
+      font-size: 0.78rem;
+      color: #e5e7eb;
+    }
+
+    .guided-input-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guided-input-btn {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      background: rgba(15,23,42,0.96);
+      color: var(--text);
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .guided-input-value {
+      min-width: 52px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .guided-timer {
+      margin-top: 4px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
     }
 
     .guided-actions {
@@ -557,7 +607,7 @@
     <header>
       <h1>My Training Plan</h1>
       <div class="subtitle">
-        Select the day, follow the list, log weight & reps, tap sets when done. Guided mode shows one set at a time.
+        Select the day, follow the list, log weight & reps, tap sets when done. Guided mode shows one set at a time with big controls.
       </div>
       <div class="tabs" id="dayTabs"></div>
       <div class="session-meta">
@@ -567,6 +617,7 @@
         </div>
         <div class="current-day-block">
           <div class="current-day-label" id="currentDayLabel"></div>
+          <div class="current-day-lastdone" id="currentDayLastDone"></div>
           <button id="guidedToggleBtn" class="btn btn-ghost btn-small">Guided: Off</button>
         </div>
       </div>
@@ -609,6 +660,26 @@
           <div class="guided-ex-name" id="guidedExerciseName">All sets done</div>
           <div class="guided-set-info" id="guidedSetInfo"></div>
           <div class="guided-weight-hint" id="guidedWeightHint"></div>
+
+          <div class="guided-input-row">
+            <div class="guided-input-label">Weight (kg)</div>
+            <div class="guided-input-controls">
+              <button type="button" class="guided-input-btn" data-field="weight" data-dir="-">−</button>
+              <div class="guided-input-value" id="guidedWeightValue">-- kg</div>
+              <button type="button" class="guided-input-btn" data-field="weight" data-dir="+">+</button>
+            </div>
+          </div>
+
+          <div class="guided-input-row">
+            <div class="guided-input-label">Reps</div>
+            <div class="guided-input-controls">
+              <button type="button" class="guided-input-btn" data-field="reps" data-dir="-">−</button>
+              <div class="guided-input-value" id="guidedRepsValue">--</div>
+              <button type="button" class="guided-input-btn" data-field="reps" data-dir="+">+</button>
+            </div>
+          </div>
+
+          <div class="guided-timer" id="guidedTimerDisplay">Ready</div>
         </div>
         <div class="guided-actions">
           <button class="btn btn-ghost btn-small" id="guidedStartBtn">Start set</button>
@@ -618,17 +689,17 @@
     </section>
 
     <div class="footer-note">
-      All data is stored only on this device (localStorage). Change weights freely; your last values and history are used for suggestions.
+      All data is stored only on this device (localStorage). Use Guided mode for big buttons and timer, and the small inputs if you want to tweak numbers manually.
     </div>
   </div>
 
   <script>
     "use strict";
 
-    const STORAGE_KEY = "nico_gym_app_v2";
+    const STORAGE_KEY = "nico_gym_app_v3";
     const REST_FALLBACK = 90;
 
-    // -------- WORKOUT DATA --------
+    // -------- WORKOUT DATA (same as v2) --------
     const workouts = [
       {
         id: "push",
@@ -1103,6 +1174,7 @@
     const dayTabs = document.getElementById("dayTabs");
     const exercisesContainer = document.getElementById("exercisesContainer");
     const currentDayLabel = document.getElementById("currentDayLabel");
+    const currentDayLastDone = document.getElementById("currentDayLastDone");
     const progressBar = document.getElementById("progressBar");
     const progressPercent = document.getElementById("progressPercent");
     const setsInfo = document.getElementById("setsInfo");
@@ -1116,6 +1188,9 @@
     const guidedExerciseName = document.getElementById("guidedExerciseName");
     const guidedSetInfo = document.getElementById("guidedSetInfo");
     const guidedWeightHint = document.getElementById("guidedWeightHint");
+    const guidedWeightValue = document.getElementById("guidedWeightValue");
+    const guidedRepsValue = document.getElementById("guidedRepsValue");
+    const guidedTimerDisplay = document.getElementById("guidedTimerDisplay");
     const guidedStartBtn = document.getElementById("guidedStartBtn");
     const guidedDoneBtn = document.getElementById("guidedDoneBtn");
 
@@ -1262,7 +1337,8 @@
 
     function logExerciseSession(exerciseId, exDef) {
       if (!appState.history) appState.history = {};
-      const exHistory = appState.history[exerciseId] || [];
+      const exHistory = appState.history[exerciseId] || {};
+      const historyArr = Array.isArray(exHistory) ? exHistory : [];
       const exData = appState.data[exerciseId] || {};
 
       const sets = [];
@@ -1272,13 +1348,13 @@
       }
 
       const now = Date.now();
-      const last = exHistory[exHistory.length - 1];
+      const last = historyArr[historyArr.length - 1];
       if (last && Math.abs(now - last.timestamp) < 60000) {
-        // avoid duplicate log if toggled rapidly
+        // avoid duplicates within 1min
       } else {
-        exHistory.push({ timestamp: now, dayId: appState.currentDayId, sets });
-        if (exHistory.length > 25) exHistory.shift();
-        appState.history[exerciseId] = exHistory;
+        historyArr.push({ timestamp: now, dayId: appState.currentDayId, sets });
+        if (historyArr.length > 25) historyArr.shift();
+        appState.history[exerciseId] = historyArr;
         saveState();
       }
     }
@@ -1294,6 +1370,19 @@
         }
       }
       return null;
+    }
+
+    function getWorkoutLastDone(workout) {
+      let lastTs = null;
+      workout.exercises.forEach(ex => {
+        const hist = getExerciseHistory(ex.id);
+        hist.forEach(entry => {
+          if (entry.timestamp && (lastTs === null || entry.timestamp > lastTs)) {
+            lastTs = entry.timestamp;
+          }
+        });
+      });
+      return lastTs;
     }
 
     // ---- RENDER TABS ----
@@ -1406,7 +1495,7 @@
           const wLabel = document.createElement("label");
           wLabel.textContent = "Kg";
           const wInput = document.createElement("input");
-          wInput.type = "number";
+          wInput.type = "tel";
           wInput.inputMode = "decimal";
           wInput.placeholder = "kg";
           wInput.value = st.weight || "";
@@ -1423,7 +1512,7 @@
           const rLabel = document.createElement("label");
           rLabel.textContent = "Reps";
           const rInput = document.createElement("input");
-          rInput.type = "number";
+          rInput.type = "tel";
           rInput.inputMode = "numeric";
           rInput.placeholder = ex.reps;
           rInput.value = st.reps || "";
@@ -1556,7 +1645,7 @@
       });
     }
 
-    // ---- PROGRESS ----
+    // ---- PROGRESS / LAST DONE ----
     function updateSessionProgress() {
       const workout = getCurrentWorkout();
       let totalSets = 0;
@@ -1587,6 +1676,17 @@
       } else {
         currentDayLabel.textContent = `${workout.name} · All sets done`;
       }
+
+      const lastTs = getWorkoutLastDone(workout);
+      if (currentDayLastDone) {
+        if (lastTs) {
+          const d = new Date(lastTs);
+          const dStr = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+          currentDayLastDone.textContent = `Last done: ${dStr}`;
+        } else {
+          currentDayLastDone.textContent = "Not completed yet";
+        }
+      }
     }
 
     // ---- TIMER ----
@@ -1602,8 +1702,11 @@
     function updateTimerDisplay() {
       if (!restTimer.running) {
         timerDisplay.textContent = "Ready";
+        if (guidedTimerDisplay) guidedTimerDisplay.textContent = "Ready";
       } else {
-        timerDisplay.textContent = formatTime(restTimer.remaining);
+        const t = formatTime(restTimer.remaining);
+        timerDisplay.textContent = t;
+        if (guidedTimerDisplay) guidedTimerDisplay.textContent = t;
       }
     }
 
@@ -1614,7 +1717,8 @@
       }
       restTimer.running = false;
       restTimer.remaining = 0;
-      updateTimerDisplay();
+      timerDisplay.textContent = "Ready";
+      if (guidedTimerDisplay) guidedTimerDisplay.textContent = "Ready";
     }
 
     function startTimer(duration) {
@@ -1634,6 +1738,7 @@
           restTimer.intervalId = null;
           restTimer.running = false;
           timerDisplay.textContent = "Go!";
+          if (guidedTimerDisplay) guidedTimerDisplay.textContent = "Go!";
         } else {
           updateTimerDisplay();
         }
@@ -1676,33 +1781,55 @@
         guidedExerciseName.textContent = "All sets done";
         guidedSetInfo.textContent = "You finished this workout.";
         guidedWeightHint.textContent = "You can move to another day or adjust the plan.";
+        guidedWeightValue.textContent = "-- kg";
+        guidedRepsValue.textContent = "--";
         guidedStartBtn.disabled = true;
         guidedDoneBtn.disabled = true;
         guidedPanel.style.display = "block";
         return;
       }
 
+      const ex = next.exercise;
+      const idx = next.setIndex;
+
       const row = exercisesContainer.querySelector(
-        `.set-row[data-exercise-id="${next.exercise.id}"][data-set-index="${next.setIndex}"]`
+        `.set-row[data-exercise-id="${ex.id}"][data-set-index="${idx}"]`
       );
       if (row) {
         row.classList.add("guided-current");
         row.scrollIntoView({ behavior: "smooth", block: "center" });
       }
 
-      guidedExerciseName.textContent = next.exercise.name;
-      guidedSetInfo.textContent = `Set ${next.setIndex + 1} of ${next.exercise.sets} · Target ${next.exercise.reps}`;
+      guidedExerciseName.textContent = ex.name;
+      guidedSetInfo.textContent = `Set ${idx + 1} of ${ex.sets} · Target ${ex.reps}`;
 
-      const suggestion = getSuggestedWeightForExercise(next.exercise.id, next.exercise);
-      let hintText = "No previous data yet. Start with a conservative weight.";
+      const suggestion = getSuggestedWeightForExercise(ex.id, ex);
       if (suggestion) {
         const s = suggestion.suggested.toFixed(1).replace(/\.0$/, "");
         const lw = suggestion.last.weight.toFixed(1).replace(/\.0$/, "");
-        hintText = `Suggested: ${s} kg (Last top set: ${lw} kg × ${suggestion.last.reps})`;
+        guidedWeightHint.textContent = `Suggested: ${s} kg (Last top: ${lw} kg × ${suggestion.last.reps})`;
+      } else {
+        guidedWeightHint.textContent = "No history yet. Start with a conservative weight and build up.";
       }
-      guidedWeightHint.textContent = hintText;
 
-      restDefaultLabel.textContent = String(next.exercise.restSec || REST_FALLBACK);
+      const st = getSetState(ex.id, idx) || {};
+      const { low, high } = parseRepRange(ex.reps);
+
+      let wDisplay = st.weight;
+      if (!wDisplay || wDisplay === "") {
+        if (suggestion) {
+          wDisplay = suggestion.suggested.toFixed(1).replace(/\.0$/, "");
+        }
+      }
+      let rDisplay = st.reps;
+      if (!rDisplay || rDisplay === "") {
+        rDisplay = String(high);
+      }
+
+      guidedWeightValue.textContent = (wDisplay && wDisplay !== "") ? `${wDisplay} kg` : "-- kg";
+      guidedRepsValue.textContent = (rDisplay && rDisplay !== "") ? String(rDisplay) : "--";
+
+      restDefaultLabel.textContent = String(ex.restSec || REST_FALLBACK);
 
       guidedStartBtn.disabled = false;
       guidedDoneBtn.disabled = false;
@@ -1812,20 +1939,117 @@
       });
 
       guidedStartBtn.addEventListener("click", () => {
-        // Stop rest; you're working now
         if (restTimer.intervalId) {
           clearInterval(restTimer.intervalId);
           restTimer.intervalId = null;
         }
         restTimer.running = false;
         timerDisplay.textContent = "Working";
+        if (guidedTimerDisplay) guidedTimerDisplay.textContent = "Working";
       });
 
       guidedDoneBtn.addEventListener("click", () => {
         const workout = getCurrentWorkout();
         const next = findNextSet(workout);
         if (!next) return;
-        toggleSetCompleted(next.exercise.id, next.setIndex);
+
+        const ex = next.exercise;
+        const idx = next.setIndex;
+        const current = getSetState(ex.id, idx) || { weight: "", reps: "", completed: false };
+
+        let weight = current.weight;
+        let reps = current.reps;
+
+        if (!weight || weight === "") {
+          if (guidedWeightValue) {
+            const m = guidedWeightValue.textContent.match(/([\d.]+)/);
+            if (m) weight = m[1];
+          }
+        }
+        if (!reps || reps === "") {
+          if (guidedRepsValue) {
+            const m = guidedRepsValue.textContent.match(/(\d+)/);
+            if (m) reps = m[1];
+          }
+        }
+
+        if (!reps || reps === "") {
+          const rr = parseRepRange(ex.reps);
+          reps = String(rr.high);
+        }
+
+        updateSetState(ex.id, idx, { weight: weight || "", reps: reps || "", completed: true });
+
+        const exData = appState.data[ex.id] || {};
+        let allDone = true;
+        for (let i = 0; i < ex.sets; i++) {
+          const st = exData[i];
+          if (!st || !st.completed) {
+            allDone = false;
+            break;
+          }
+        }
+        if (allDone) {
+          logExerciseSession(ex.id, ex);
+        }
+
+        autoStartTimerForExercise(ex.id);
+        renderExercises();
+        updateSessionProgress();
+        if (appState.guidedMode) updateGuidedUI();
+      });
+
+      guidedPanel.addEventListener("click", (event) => {
+        const btn = event.target.closest(".guided-input-btn");
+        if (!btn) return;
+        const field = btn.dataset.field;
+        const dir = btn.dataset.dir;
+        if (!field || !dir) return;
+
+        const workout = getCurrentWorkout();
+        const next = findNextSet(workout);
+        if (!next) return;
+        const ex = next.exercise;
+        const idx = next.setIndex;
+        const current = getSetState(ex.id, idx) || { weight: "", reps: "", completed: false };
+
+        if (field === "weight") {
+          const step = 2.5;
+          let valueStr = current.weight;
+          if (!valueStr || valueStr === "") {
+            const sugg = getSuggestedWeightForExercise(ex.id, ex);
+            valueStr = sugg ? String(sugg.suggested) : "0";
+          }
+          let val = parseFloat(valueStr);
+          if (isNaN(val)) val = 0;
+          val += dir === "-" ? -step : step;
+          if (val < 0) val = 0;
+          const display = val.toFixed(1).replace(/\.0$/, "");
+          updateSetState(ex.id, idx, { weight: display });
+          guidedWeightValue.textContent = display + " kg";
+          const input = exercisesContainer.querySelector(
+            `input.set-value-input[data-exercise-id="${ex.id}"][data-set-index="${idx}"][data-field="weight"]`
+          );
+          if (input) input.value = display;
+        } else if (field === "reps") {
+          const step = 1;
+          const { low, high } = parseRepRange(ex.reps);
+          let valueStr = current.reps;
+          if (!valueStr || valueStr === "") {
+            valueStr = String(high);
+          }
+          let val = parseInt(valueStr, 10);
+          if (isNaN(val)) val = high;
+          val += dir === "-" ? -step : step;
+          if (val < 0) val = 0;
+          const display = String(val);
+          updateSetState(ex.id, idx, { reps: display });
+          guidedRepsValue.textContent = display;
+          const input = exercisesContainer.querySelector(
+            `input.set-value-input[data-exercise-id="${ex.id}"][data-set-index="${idx}"][data-field="reps"]`
+          );
+          if (input) input.value = display;
+        }
       });
     }
 
