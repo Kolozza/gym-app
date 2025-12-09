@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Gym Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --bg-alt: #0b1120;
+      --card: #111827;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --success: #22c55e;
+      --border: #374151;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-soft: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617 0, #000 55%);
+      color: var(--text);
+    }
+
+    .app-shell {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 12px 10px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+
+    header .subtitle {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin: 6px 0 4px;
+    }
+
+    .tab {
+      white-space: nowrap;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+    }
+
+    .tab span.icon {
+      font-size: 1rem;
+    }
+
+    .session-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(31,41,55,0.7);
+      border: 1px solid rgba(55,65,81,0.9);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(34,197,94,0.35);
+    }
+
+    .current-day-label {
+      text-align: right;
+    }
+
+    .progress-card {
+      background: rgba(15,23,42,0.96);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(55,65,81,0.9);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+    }
+
+    .progress-bar-outer {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(31,41,55,0.98);
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      transition: width 0.25s ease-out;
+    }
+
+    .progress-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .timer-card {
+      margin-top: 8px;
+      background: rgba(6,12,23,0.98);
+      border-radius: var(--radius-md);
+      padding: 8px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid rgba(55,65,81,0.95);
+    }
+
+    .timer-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.8rem;
+    }
+
+    .timer-main {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn-small {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: rgba(191,219,254,0.7);
+    }
+
+    .btn-ghost {
+      background: rgba(15,23,42,0.96);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(148,163,184,0.9);
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .exercise-card {
+      background: rgba(15,23,42,0.96);
+      border-radius: 18px;
+      padding: 10px 11px;
+      border: 1px solid rgba(55,65,81,0.95);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .exercise-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .exercise-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .exercise-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(31,41,55,0.9);
+      border: 1px solid rgba(55,65,81,0.95);
+    }
+
+    .exercise-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .exercise-description {
+      line-height: 1.25;
+    }
+
+    .exercise-media {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+      font-size: 0.76rem;
+    }
+
+    .exercise-img {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 20%, rgba(96,165,250,0.7), rgba(15,23,42,0.98));
+      border: 1px solid rgba(147,197,253,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #e5f0ff;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .sets-list {
+      margin-top: 6px;
+      border-radius: 12px;
+      background: rgba(9,14,26,0.98);
+      border: 1px dashed rgba(55,65,81,0.95);
+      padding: 6px 6px 4px;
+    }
+
+    .set-row {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .set-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .set-input {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .set-input label {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .set-input input {
+      width: 100%;
+      padding: 3px 5px;
+      border-radius: 7px;
+      border: 1px solid rgba(55,65,81,0.95);
+      background: rgba(15,23,42,0.96);
+      color: var(--text);
+      font-size: 0.75rem;
+    }
+
+    .set-done-btn {
+      border-radius: 999px;
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      border: 1px solid rgba(55,65,81,0.95);
+      background: rgba(16,185,129,0.06);
+      color: var(--success);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .set-row.completed {
+      opacity: 0.65;
+    }
+
+    .set-row.completed .set-done-btn {
+      background: rgba(16,185,129,0.15);
+      border-color: rgba(59,130,246,0.9);
+      color: #bbf7d0;
+    }
+
+    .alt-toggle {
+      margin-top: 4px;
+      font-size: 0.75rem;
+    }
+
+    .alt-list {
+      margin-top: 4px;
+      border-radius: 10px;
+      background: rgba(6,12,23,0.98);
+      border: 1px dashed rgba(55,65,81,0.95);
+      padding: 6px 7px;
+      font-size: 0.75rem;
+    }
+
+    .alt-item {
+      margin-bottom: 4px;
+      padding-bottom: 4px;
+      border-bottom: 1px dotted rgba(55,65,81,0.8);
+    }
+
+    .alt-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .alt-name {
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    .alt-desc {
+      color: var(--muted);
+      font-size: 0.73rem;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 10px 8px 30px;
+      }
+      .exercise-card {
+        padding: 9px 9px;
+      }
+      .set-row {
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+      }
+      .set-input {
+        flex-direction: row;
+      }
+      .set-input label {
+        display: none;
+      }
+      .set-input input {
+        font-size: 0.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <h1>My Training Plan</h1>
+      <div class="subtitle">
+        Select the day, follow the list, log weight & reps, tap sets when done. The app tracks progress and rest.
+      </div>
+      <div class="tabs" id="dayTabs"></div>
+      <div class="session-meta">
+        <div class="badge">
+          <div class="badge-dot"></div>
+          <span>Workout in progress</span>
+        </div>
+        <div class="current-day-label" id="currentDayLabel"></div>
+      </div>
+    </header>
+
+    <section class="progress-card">
+      <div class="progress-header">
+        <span>Session progress</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="progressBar"></div>
+      </div>
+      <div class="progress-sub">
+        <span id="setsInfo">0 / 0 sets done</span>
+        <span id="timeEstimate"></span>
+      </div>
+
+      <div class="timer-card">
+        <div class="timer-info">
+          <span style="font-size:0.75rem; color:var(--muted);">Rest timer</span>
+          <span class="timer-main" id="timerDisplay">Ready</span>
+          <span style="font-size:0.7rem; color:var(--muted);">
+            Starts automatically after a set. Default rest: <span id="restDefaultLabel">90</span>s
+          </span>
+        </div>
+        <div class="timer-controls">
+          <button class="btn btn-ghost btn-small" id="timerResetBtn">Reset</button>
+          <button class="btn btn-primary btn-small" id="timerStartBtn">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="content" id="exercisesContainer"></main>
+
+    <div class="footer-note">
+      All data is stored only on this device (localStorage). Change weights freely; your last values appear next time.
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // -------- WORKOUT DATA (YOUR 4-DAY PLAN) --------
+    const workouts = [
+      {
+        id: "push",
+        icon: "💪",
+        shortName: "Push",
+        name: "Day 1 · Push (Chest / Shoulders / Triceps)",
+        focus: "Upper chest, shoulders, triceps, neck.",
+        exercises: [
+          {
+            id: "incline_db_press",
+            icon: "UP",
+            name: "Incline Dumbbell Press",
+            target: "Upper chest, front delts, triceps",
+            sets: 4,
+            reps: "8–12",
+            restSec: 90,
+            imageHint: "Incline bench with dumbbells (30°).",
+            description: "Bench at roughly 30°. Control the descent, slight pause at bottom, press up without slamming elbows into lockout.",
+            alternatives: [
+              { name: "Incline Barbell Press", description: "Same angle with barbell. Easier to load but less freedom for shoulders." },
+              { name: "Incline Machine Press", description: "Guided path, perfect when you want to push close to failure safely." }
+            ]
+          },
+          {
+            id: "machine_chest_press",
+            icon: "CH",
+            name: "Machine / Cable Chest Press",
+            target: "Mid chest, triceps",
+            sets: 3,
+            reps: "10–12",
+            restSec: 75,
+            imageHint: "Seated chest press machine or cable station.",
+            description: "Shoulder blades pulled back on pad. Elbows slightly below shoulder height. Press under control and squeeze chest at the top.",
+            alternatives: [
+              { name: "Flat Dumbbell Press", description: "Free-weight version. Maintain a small arch and keep feet planted for stability." }
+            ]
+          },
+          {
+            id: "chest_dips",
+            icon: "DP",
+            name: "Chest Dips",
+            target: "Lower chest, triceps, front delts",
+            sets: 3,
+            reps: "6–10",
+            restSec: 90,
+            imageHint: "Dip bars or assisted dip machine.",
+            description: "Lean torso slightly forward, elbows a bit flared. Go deep only as far as shoulders feel safe. Add weight when bodyweight becomes easy.",
+            alternatives: [
+              { name: "Assisted Dips", description: "Use the machine to learn the correct angle with control." },
+              { name: "Decline Push-Ups", description: "Feet on a bench, focus on strong chest squeeze at the top." }
+            ]
+          },
+          {
+            id: "lat_raises",
+            icon: "DL",
+            name: "Cable / Machine Lateral Raises",
+            target: "Side delts (width)",
+            sets: 4,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Cable station or dedicated lateral raise machine.",
+            description: "Soft bend in elbows, raise arms to just above shoulder height, slight pause, and lower slowly. No swinging.",
+            alternatives: [
+              { name: "Dumbbell Lateral Raise", description: "Classic version. Slight lean forward, raise with control, avoid shrugging." }
+            ]
+          },
+          {
+            id: "oh_db_press",
+            icon: "SP",
+            name: "Overhead Dumbbell Shoulder Press",
+            target: "Front delts, triceps",
+            sets: 3,
+            reps: "8–10",
+            restSec: 90,
+            imageHint: "Seated overhead press with dumbbells.",
+            description: "Keep core tight and glutes engaged. Press in a slight arc so the dumbbells finish above the head, not in front of it.",
+            alternatives: [
+              { name: "Machine Shoulder Press", description: "More stable, good when shoulders feel a bit tired." }
+            ]
+          },
+          {
+            id: "tri_pushdown",
+            icon: "TR",
+            name: "Triceps Rope Pushdown",
+            target: "Triceps (lateral and medial heads)",
+            sets: 3,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Cable station with rope attachment.",
+            description: "Elbows pinned to sides. Move only forearms. Split the rope at the bottom, squeeze, then return under control.",
+            alternatives: [
+              { name: "Straight Bar Pushdown", description: "Allows slightly heavier loads, less comfortable on wrists for some people." }
+            ]
+          },
+          {
+            id: "oh_tri_ext",
+            icon: "TL",
+            name: "Overhead Cable Triceps Extension",
+            target: "Triceps (long head)",
+            sets: 3,
+            reps: "10–12",
+            restSec: 60,
+            imageHint: "Cable station with rope, facing away.",
+            description: "Elbows close to head, fixed in place. Feel a stretch at the bottom and extend fully without flaring elbows out.",
+            alternatives: [
+              { name: "Overhead Dumbbell Extension", description: "Use a single dumbbell with both hands. Lower slowly behind the head, avoid jerks." }
+            ]
+          },
+          {
+            id: "neck_flex_ext",
+            icon: "NK",
+            name: "Neck Flexion / Extension",
+            target: "Neck flexors & extensors",
+            sets: 3,
+            reps: "15",
+            restSec: 45,
+            imageHint: "Neck harness or neck machine (light weight).",
+            description: "Very light load, slow and controlled. Focus on a comfortable range and never force end range.",
+            alternatives: [
+              { name: "Isometric Neck Holds", description: "Push gently into your own hand in different directions, hold 10–20 seconds each." }
+            ]
+          }
+        ]
+      },
+      {
+        id: "pull",
+        icon: "🏋️‍♂️",
+        shortName: "Pull",
+        name: "Day 2 · Pull (Back / Biceps / Traps)",
+        focus: "Back width & thickness, pull-up strength, biceps, traps, neck.",
+        exercises: [
+          {
+            id: "pullups",
+            icon: "PU",
+            name: "Pull-Ups",
+            target: "Lats, upper back, biceps",
+            sets: 3,
+            reps: "Near failure (6–12)",
+            restSec: 120,
+            imageHint: "Pull-up bar or assisted pull-up station.",
+            description: "Full hang at the bottom, pull chest toward bar, avoid swinging. Use assistance if you cannot get at least 4–5 clean reps.",
+            alternatives: [
+              { name: "Assisted Pull-Ups", description: "Use the machine or band to practice full range with good control." },
+              { name: "Wide-Grip Lat Pulldown", description: "Same pattern seated; focus on driving elbows down." }
+            ]
+          },
+          {
+            id: "lat_pulldown",
+            icon: "LP",
+            name: "Lat Pulldown (Wide Grip)",
+            target: "Lats, upper back",
+            sets: 3,
+            reps: "10–12",
+            restSec: 90,
+            imageHint: "Lat pulldown machine with long bar.",
+            description: "Slight lean back, pull bar to upper chest, keep chest up. Do not pull behind the neck.",
+            alternatives: [
+              { name: "Neutral-Grip Pulldown", description: "Often more shoulder-friendly and easier to feel lats." }
+            ]
+          },
+          {
+            id: "seated_cable_row",
+            icon: "RW",
+            name: "Seated Cable Row (Neutral Grip)",
+            target: "Mid-back, rhomboids, lats",
+            sets: 4,
+            reps: "8–12",
+            restSec: 90,
+            imageHint: "Seated cable row with V-handle.",
+            description: "Straight torso, pull handle toward lower ribs, squeeze shoulder blades together, control the return.",
+            alternatives: [
+              { name: "Chest-Supported Row Machine", description: "Takes lower back out, good for pure back hypertrophy." }
+            ]
+          },
+          {
+            id: "tbar_row",
+            icon: "TB",
+            name: "Chest-Supported Row / T-Bar",
+            target: "Mid-back thickness",
+            sets: 3,
+            reps: "8–10",
+            restSec: 90,
+            imageHint: "Chest-supported T-bar or plate-loaded row.",
+            description: "Chest firmly on pad, pull handles or bar toward chest. Focus on squeezing shoulder blades.",
+            alternatives: [
+              { name: "Single-Arm Dumbbell Row", description: "One knee and hand on bench, pull dumbbell toward hip, avoid twisting." }
+            ]
+          },
+          {
+            id: "db_shrugs",
+            icon: "TR",
+            name: "Dumbbell Shrugs",
+            target: "Upper traps",
+            sets: 3,
+            reps: "10–12",
+            restSec: 60,
+            imageHint: "Standing with dumbbells at sides.",
+            description: "Lift shoulders up and slightly back toward ears, pause, then lower fully. Avoid rolling shoulders.",
+            alternatives: [
+              { name: "Barbell Shrugs", description: "Similar pattern with barbell in front; use straps if grip is limiting." }
+            ]
+          },
+          {
+            id: "hammer_curls",
+            icon: "HC",
+            name: "Dumbbell Hammer Curls",
+            target: "Biceps, brachialis, forearms",
+            sets: 3,
+            reps: "8–12",
+            restSec: 60,
+            imageHint: "Standing or seated with neutral grip.",
+            description: "Elbows close to torso, palms facing each other, curl without swinging. Control the negative.",
+            alternatives: [
+              { name: "Cable Rope Hammer Curl", description: "Keeps constant tension, nice for forearms and elbow comfort." }
+            ]
+          },
+          {
+            id: "ez_curl",
+            icon: "BC",
+            name: "EZ Bar / Cable Biceps Curl",
+            target: "Biceps peak",
+            sets: 3,
+            reps: "10–12",
+            restSec: 60,
+            imageHint: "Standing EZ bar curl or cable curl.",
+            description: "Shoulders still, elbows fixed near your sides. Full stretch at the bottom, squeeze at the top.",
+            alternatives: [
+              { name: "Preacher Curl", description: "More strict, isolates biceps but with less load." }
+            ]
+          },
+          {
+            id: "neck_lat",
+            icon: "NK",
+            name: "Neck Lateral Flexion",
+            target: "Side neck muscles",
+            sets: 3,
+            reps: "15",
+            restSec: 45,
+            imageHint: "Neck harness or manual resistance to the side.",
+            description: "Very light resistance, gentle motion to each side. Stop if any discomfort in neck joints.",
+            alternatives: [
+              { name: "Isometric Side Holds", description: "Push head gently into hand on the side, hold 10–20 seconds." }
+            ]
+          }
+        ]
+      },
+      {
+        id: "legs_core",
+        icon: "🏃‍♂️",
+        shortName: "Legs/Core",
+        name: "Day 3 · Legs / Lower Back / Core / Calves",
+        focus: "Strong legs without over-bulking, solid lower back, abs, calves.",
+        exercises: [
+          {
+            id: "leg_press",
+            icon: "LP",
+            name: "Leg Press",
+            target: "Quads, glutes",
+            sets: 4,
+            reps: "10–12",
+            restSec: 90,
+            imageHint: "45° or horizontal leg press machine.",
+            description: "Feet shoulder-width, push through mid-foot, avoid locking knees. Go as deep as hips and lower back tolerate.",
+            alternatives: [
+              { name: "Hack Squat Machine", description: "Similar pattern, more upright torso feel." }
+            ]
+          },
+          {
+            id: "bulgarian_split",
+            icon: "BS",
+            name: "Bulgarian Split Squats",
+            target: "Quads, glutes, balance",
+            sets: 3,
+            reps: "8–10 / leg",
+            restSec: 90,
+            imageHint: "Rear foot on bench, dumbbells in hands.",
+            description: "Take a long stance, drop back knee toward floor, front knee tracking over toes. Great with moderate loads.",
+            alternatives: [
+              { name: "Walking Lunges", description: "Dynamic version, also great for legs and glutes with moderate weight." }
+            ]
+          },
+          {
+            id: "rdl",
+            icon: "RD",
+            name: "Romanian Deadlift",
+            target: "Hamstrings, glutes, lower back",
+            sets: 3,
+            reps: "8–10",
+            restSec: 90,
+            imageHint: "Barbell or dumbbells held in front of thighs.",
+            description: "Soft knees, hinge at hips, push hips back, keep back flat. Feel hamstring stretch, then drive hips forward.",
+            alternatives: [
+              { name: "Seated Leg Curl + Back Extensions", description: "Combo if RDLs feel awkward or lower back is sensitive." }
+            ]
+          },
+          {
+            id: "back_extensions",
+            icon: "LB",
+            name: "Back Extensions",
+            target: "Lower back, glutes",
+            sets: 4,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "45° or horizontal hyperextension bench.",
+            description: "Start body in straight line, lower to feel stretch, then extend until body is straight again. Do not overextend.",
+            alternatives: [
+              { name: "Reverse Hyper", description: "Targets glutes and lower back with less compression if your gym has the machine." }
+            ]
+          },
+          {
+            id: "calf_raise",
+            icon: "CF",
+            name: "Seated / Standing Calf Raises",
+            target: "Calves",
+            sets: 4,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Calf raise machine or Smith machine variation.",
+            description: "Full stretch at bottom, rise onto toes, pause, and lower under control. Use full range.",
+            alternatives: [
+              { name: "Single-Leg Calf Raise", description: "Bodyweight or with a dumbbell, great for equalizing sides." }
+            ]
+          },
+          {
+            id: "core_raises",
+            icon: "AB",
+            name: "Hanging Knee Raises / Cable Crunches",
+            target: "Abs",
+            sets: 3,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Hanging from bar or kneeling at cable machine.",
+            description: "For hanging raises, curl pelvis toward ribs, do not just lift legs. For cable crunches, round spine slightly and squeeze abs.",
+            alternatives: [
+              { name: "Decline Crunches", description: "Feet fixed on decline bench, slow controlled reps." }
+            ]
+          },
+          {
+            id: "assisted_pullup_tech",
+            icon: "PU",
+            name: "Assisted Pull-Up (Technique Work)",
+            target: "Pull-up pattern, lats",
+            sets: 3,
+            reps: "5–8 (very controlled)",
+            restSec: 90,
+            imageHint: "Assisted pull-up machine or band.",
+            description: "Use enough assistance to move very slowly. Focus on full range and pulling elbows down and back.",
+            alternatives: [
+              { name: "Slow Eccentric Pull-Ups", description: "Jump or step up to top and lower yourself in 3–5 seconds." }
+            ]
+          }
+        ]
+      },
+      {
+        id: "arms_chest",
+        icon: "🦾",
+        shortName: "Arms/Chest",
+        name: "Day 4 · Arms + Chest Finishers + Shoulders",
+        focus: "Extra chest volume, biceps, triceps, shoulders, neck.",
+        exercises: [
+          {
+            id: "incline_fly",
+            icon: "CF",
+            name: "Incline Cable / Machine Fly",
+            target: "Upper chest stretch & squeeze",
+            sets: 3,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Cable or pec deck at slight incline.",
+            description: "Slight bend in elbows, wide stretch, bring hands together in an arc. Think about hugging a big tree.",
+            alternatives: [
+              { name: "Incline Dumbbell Fly", description: "Similar pattern with dumbbells, be careful at the bottom range." }
+            ]
+          },
+          {
+            id: "flat_db_press",
+            icon: "CH",
+            name: "Flat Dumbbell Press",
+            target: "Chest, triceps",
+            sets: 3,
+            reps: "8–12",
+            restSec: 90,
+            imageHint: "Flat bench with dumbbells.",
+            description: "Feet planted, slight arch, shoulder blades pulled back. Lower dumbbells to mid-chest and press up.",
+            alternatives: [
+              { name: "Flat Machine Press", description: "Great if you want less setup and more stability." }
+            ]
+          },
+          {
+            id: "heavy_laterals",
+            icon: "DL",
+            name: "Lateral Raises (Heavier / Partials)",
+            target: "Side delts (cap)",
+            sets: 3,
+            reps: "20",
+            restSec: 60,
+            imageHint: "Dumbbells or cable for lateral raises.",
+            description: "Use slightly heavier load, full range early reps, then small controlled partials in the hardest mid-range.",
+            alternatives: [
+              { name: "Machine Lateral Raise", description: "Keeps you strict and stable when going close to failure." }
+            ]
+          },
+          {
+            id: "biceps_focus",
+            icon: "BC",
+            name: "Preacher / Cable Curl",
+            target: "Biceps",
+            sets: 3,
+            reps: "10–12",
+            restSec: 60,
+            imageHint: "Preacher bench or low cable with bar.",
+            description: "Slow stretch at bottom, no bouncing. Squeeze hard at the top, then lower with control.",
+            alternatives: [
+              { name: "Incline Dumbbell Curl", description: "Gives a great stretch, very good for long head of biceps." }
+            ]
+          },
+          {
+            id: "close_grip_press",
+            icon: "TR",
+            name: "Close-Grip Bench / Machine Dip",
+            target: "Triceps, inner chest",
+            sets: 3,
+            reps: "6–10",
+            restSec: 90,
+            imageHint: "Flat bench with close grip or dip machine.",
+            description: "Keep elbows close to body, control the negative. For dips keep torso a bit more upright for triceps focus.",
+            alternatives: [
+              { name: "Weighted Bench Dips", description: "Hands on bench, feet elevated; add weight only if shoulders feel good." }
+            ]
+          },
+          {
+            id: "rear_delts",
+            icon: "RD",
+            name: "Reverse Pec Deck (Rear Delts)",
+            target: "Rear delts, upper back",
+            sets: 3,
+            reps: "12–15",
+            restSec: 60,
+            imageHint: "Reverse position on pec deck machine.",
+            description: "Chest against pad, pull handles out and back. Think about driving elbows, not hands.",
+            alternatives: [
+              { name: "Cable Reverse Fly", description: "Cross cables at face or chest height, pull out and slightly back." }
+            ]
+          },
+          {
+            id: "neck_all",
+            icon: "NK",
+            name: "Neck (All Directions)",
+            target: "Neck flexion, extension, lateral",
+            sets: 2,
+            reps: "10–15 / direction",
+            restSec: 45,
+            imageHint: "Light harness or manual resistance.",
+            description: "Very controlled work in all directions. Keep movements smooth and pain-free.",
+            alternatives: [
+              { name: "Isometric Compass", description: "Press head into your hands front, back, left, right for 10–20 seconds each." }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "nico_gym_app_v2";
+    const REST_FALLBACK = 90;
+
+    // ---- STATE ----
+    let appState = {
+      currentDayId: workouts[0].id,
+      data: {}
+    };
+
+    // ---- DOM ----
+    const dayTabs = document.getElementById("dayTabs");
+    const exercisesContainer = document.getElementById("exercisesContainer");
+    const currentDayLabel = document.getElementById("currentDayLabel");
+    const progressBar = document.getElementById("progressBar");
+    const progressPercent = document.getElementById("progressPercent");
+    const setsInfo = document.getElementById("setsInfo");
+    const timeEstimate = document.getElementById("timeEstimate");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerStartBtn = document.getElementById("timerStartBtn");
+    const timerResetBtn = document.getElementById("timerResetBtn");
+    const restDefaultLabel = document.getElementById("restDefaultLabel");
+
+    // ---- TIMER STATE ----
+    const restTimer = {
+      intervalId: null,
+      remaining: 0,
+      duration: REST_FALLBACK,
+      running: false
+    };
+
+    // ---- STORAGE ----
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { currentDayId: workouts[0].id, data: {} };
+        const parsed = JSON.parse(raw);
+        if (!parsed.currentDayId) parsed.currentDayId = workouts[0].id;
+        if (!parsed.data) parsed.data = {};
+        return parsed;
+      } catch (e) {
+        return { currentDayId: workouts[0].id, data: {} };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    // ---- HELPERS ----
+    function getCurrentWorkout() {
+      return workouts.find(w => w.id === appState.currentDayId) || workouts[0];
+    }
+
+    function ensureExerciseState(exerciseId) {
+      if (!appState.data[exerciseId]) {
+        appState.data[exerciseId] = {};
+      }
+    }
+
+    function getSetState(exerciseId, setIndex) {
+      const exData = appState.data[exerciseId];
+      if (!exData) return null;
+      return exData[setIndex] || null;
+    }
+
+    function updateSetState(exerciseId, setIndex, updates) {
+      ensureExerciseState(exerciseId);
+      const exData = appState.data[exerciseId];
+      const current = exData[setIndex] || { weight: "", reps: "", completed: false };
+      exData[setIndex] = Object.assign({}, current, updates);
+      saveState();
+    }
+
+    function findNextSet(workout) {
+      for (const ex of workout.exercises) {
+        const exData = appState.data[ex.id] || {};
+        for (let i = 0; i < ex.sets; i++) {
+          const st = exData[i];
+          if (!st || !st.completed) {
+            return { exercise: ex, setIndex: i };
+          }
+        }
+      }
+      return null;
+    }
+
+    // ---- RENDER TABS ----
+    function renderTabs() {
+      dayTabs.innerHTML = "";
+      workouts.forEach(w => {
+        const btn = document.createElement("button");
+        btn.className = "tab" + (w.id === appState.currentDayId ? " active" : "");
+        btn.dataset.dayId = w.id;
+
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "icon";
+        iconSpan.textContent = w.icon;
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = w.shortName || w.name;
+
+        btn.appendChild(iconSpan);
+        btn.appendChild(textSpan);
+        dayTabs.appendChild(btn);
+      });
+
+      const current = getCurrentWorkout();
+      currentDayLabel.textContent = current.name;
+    }
+
+    // ---- RENDER EXERCISES ----
+    function renderExercises() {
+      const workout = getCurrentWorkout();
+      exercisesContainer.innerHTML = "";
+
+      workout.exercises.forEach((ex, idx) => {
+        const card = document.createElement("section");
+        card.className = "exercise-card";
+
+        const header = document.createElement("div");
+        header.className = "exercise-header";
+
+        const titleBox = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "exercise-title";
+        title.textContent = `${idx + 1}. ${ex.name}`;
+        titleBox.appendChild(title);
+
+        const meta = document.createElement("div");
+        meta.className = "exercise-meta";
+
+        const chipSet = document.createElement("div");
+        chipSet.className = "chip";
+        chipSet.textContent = `${ex.sets} × ${ex.reps}`;
+        meta.appendChild(chipSet);
+
+        const chipTarget = document.createElement("div");
+        chipTarget.className = "chip";
+        chipTarget.textContent = ex.target;
+        meta.appendChild(chipTarget);
+
+        const chipRest = document.createElement("div");
+        chipRest.className = "chip";
+        chipRest.textContent = `Rest ~${ex.restSec || REST_FALLBACK}s`;
+        meta.appendChild(chipRest);
+
+        titleBox.appendChild(meta);
+        header.appendChild(titleBox);
+
+        const media = document.createElement("div");
+        media.className = "exercise-media";
+
+        const imgBox = document.createElement("div");
+        imgBox.className = "exercise-img";
+        imgBox.textContent = ex.icon || "🏋️";
+        media.appendChild(imgBox);
+
+        const mediaText = document.createElement("div");
+        mediaText.style.fontSize = "0.73rem";
+        mediaText.style.color = "var(--muted)";
+        mediaText.textContent = ex.imageHint;
+        media.appendChild(mediaText);
+
+        header.appendChild(media);
+        card.appendChild(header);
+
+        const body = document.createElement("div");
+        body.className = "exercise-body";
+
+        const desc = document.createElement("div");
+        desc.className = "exercise-description";
+        desc.textContent = ex.description;
+        body.appendChild(desc);
+
+        const setsList = document.createElement("div");
+        setsList.className = "sets-list";
+
+        for (let i = 0; i < ex.sets; i++) {
+          const row = document.createElement("div");
+          row.className = "set-row";
+          row.dataset.exerciseId = ex.id;
+          row.dataset.setIndex = String(i);
+
+          const st = getSetState(ex.id, i) || {};
+          if (st.completed) row.classList.add("completed");
+
+          const label = document.createElement("div");
+          label.className = "set-label";
+          label.textContent = `Set ${i + 1}`;
+          row.appendChild(label);
+
+          const weightBox = document.createElement("div");
+          weightBox.className = "set-input";
+          const wLabel = document.createElement("label");
+          wLabel.textContent = "Kg";
+          const wInput = document.createElement("input");
+          wInput.type = "number";
+          wInput.inputMode = "decimal";
+          wInput.placeholder = "kg";
+          wInput.value = st.weight || "";
+          wInput.className = "set-value-input";
+          wInput.dataset.exerciseId = ex.id;
+          wInput.dataset.setIndex = String(i);
+          wInput.dataset.field = "weight";
+          weightBox.appendChild(wLabel);
+          weightBox.appendChild(wInput);
+          row.appendChild(weightBox);
+
+          const repsBox = document.createElement("div");
+          repsBox.className = "set-input";
+          const rLabel = document.createElement("label");
+          rLabel.textContent = "Reps";
+          const rInput = document.createElement("input");
+          rInput.type = "number";
+          rInput.inputMode = "numeric";
+          rInput.placeholder = ex.reps;
+          rInput.value = st.reps || "";
+          rInput.className = "set-value-input";
+          rInput.dataset.exerciseId = ex.id;
+          rInput.dataset.setIndex = String(i);
+          rInput.dataset.field = "reps";
+          repsBox.appendChild(rLabel);
+          repsBox.appendChild(rInput);
+          row.appendChild(repsBox);
+
+          const doneBtn = document.createElement("button");
+          doneBtn.type = "button";
+          doneBtn.className = "set-done-btn";
+          doneBtn.dataset.exerciseId = ex.id;
+          doneBtn.dataset.setIndex = String(i);
+          doneBtn.textContent = st.completed ? "✓ Done" : "✓ Set";
+          row.appendChild(doneBtn);
+
+          setsList.appendChild(row);
+        }
+
+        body.appendChild(setsList);
+
+        if (ex.alternatives && ex.alternatives.length) {
+          const altToggle = document.createElement("div");
+          altToggle.className = "alt-toggle";
+
+          const altBtn = document.createElement("button");
+          altBtn.type = "button";
+          altBtn.className = "btn btn-ghost btn-small alt-toggle-btn";
+          altBtn.dataset.exerciseId = ex.id;
+          altBtn.textContent = "Show alternatives";
+          altToggle.appendChild(altBtn);
+          body.appendChild(altToggle);
+
+          const altList = document.createElement("div");
+          altList.className = "alt-list";
+          altList.dataset.exerciseId = ex.id;
+          altList.style.display = "none";
+
+          ex.alternatives.forEach(alt => {
+            const item = document.createElement("div");
+            item.className = "alt-item";
+
+            const aName = document.createElement("div");
+            aName.className = "alt-name";
+            aName.textContent = alt.name;
+
+            const aDesc = document.createElement("div");
+            aDesc.className = "alt-desc";
+            aDesc.textContent = alt.description;
+
+            item.appendChild(aName);
+            item.appendChild(aDesc);
+            altList.appendChild(item);
+          });
+
+          body.appendChild(altList);
+        }
+
+        card.appendChild(body);
+        exercisesContainer.appendChild(card);
+      });
+    }
+
+    // ---- PROGRESS ----
+    function updateSessionProgress() {
+      const workout = getCurrentWorkout();
+      let totalSets = 0;
+      let completedSets = 0;
+
+      workout.exercises.forEach(ex => {
+        totalSets += ex.sets;
+        const exData = appState.data[ex.id] || {};
+        for (let i = 0; i < ex.sets; i++) {
+          const st = exData[i];
+          if (st && st.completed) completedSets++;
+        }
+      });
+
+      const percent = totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0;
+      progressBar.style.width = percent + "%";
+      progressPercent.textContent = percent + "%";
+      setsInfo.textContent = `${completedSets} / ${totalSets} sets done`;
+
+      const avgSecPerSet = 75; // rough average including rest
+      const remainingSets = totalSets - completedSets;
+      const remainingMin = Math.round((remainingSets * avgSecPerSet) / 60);
+      timeEstimate.textContent = remainingMin > 0 ? `~${remainingMin} min left` : "Workout complete";
+
+      const next = findNextSet(workout);
+      if (next) {
+        currentDayLabel.textContent = `${workout.name} · Next: ${next.exercise.name} (set ${next.setIndex + 1}/${next.exercise.sets})`;
+      } else {
+        currentDayLabel.textContent = `${workout.name} · All sets done`;
+      }
+    }
+
+    // ---- TIMER ----
+    function formatTime(seconds) {
+      const s = Math.max(0, seconds);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      const mm = m.toString();
+      const rr = r < 10 ? "0" + r : r.toString();
+      return mm + ":" + rr;
+    }
+
+    function updateTimerDisplay() {
+      if (!restTimer.running) {
+        timerDisplay.textContent = "Ready";
+      } else {
+        timerDisplay.textContent = formatTime(restTimer.remaining);
+      }
+    }
+
+    function stopTimer() {
+      if (restTimer.intervalId) {
+        clearInterval(restTimer.intervalId);
+        restTimer.intervalId = null;
+      }
+      restTimer.running = false;
+      restTimer.remaining = 0;
+      updateTimerDisplay();
+    }
+
+    function startTimer(duration) {
+      const d = duration || REST_FALLBACK;
+      restTimer.duration = d;
+      restTimer.remaining = d;
+      restTimer.running = true;
+      restDefaultLabel.textContent = String(d);
+      if (restTimer.intervalId) {
+        clearInterval(restTimer.intervalId);
+      }
+      updateTimerDisplay();
+      restTimer.intervalId = setInterval(() => {
+        restTimer.remaining -= 1;
+        if (restTimer.remaining <= 0) {
+          clearInterval(restTimer.intervalId);
+          restTimer.intervalId = null;
+          restTimer.running = false;
+          timerDisplay.textContent = "Go!";
+        } else {
+          updateTimerDisplay();
+        }
+      }, 1000);
+    }
+
+    function autoStartTimerForExercise(exerciseId) {
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(e => e.id === exerciseId);
+      const restSec = (ex && ex.restSec) ? ex.restSec : REST_FALLBACK;
+      startTimer(restSec);
+    }
+
+    // ---- LISTENERS ----
+    function attachListeners() {
+      dayTabs.addEventListener("click", (event) => {
+        const tab = event.target.closest(".tab");
+        if (!tab) return;
+        const id = tab.dataset.dayId;
+        if (!id || id === appState.currentDayId) return;
+        appState.currentDayId = id;
+        saveState();
+        renderTabs();
+        renderExercises();
+        updateSessionProgress();
+        stopTimer();
+      });
+
+      exercisesContainer.addEventListener("input", (event) => {
+        const input = event.target;
+        if (!input.classList.contains("set-value-input")) return;
+        const exerciseId = input.dataset.exerciseId;
+        const setIndex = parseInt(input.dataset.setIndex, 10);
+        const field = input.dataset.field;
+        updateSetState(exerciseId, setIndex, { [field]: input.value });
+      });
+
+      exercisesContainer.addEventListener("click", (event) => {
+        const doneBtn = event.target.closest(".set-done-btn");
+        if (doneBtn) {
+          const exerciseId = doneBtn.dataset.exerciseId;
+          const setIndex = parseInt(doneBtn.dataset.setIndex, 10);
+          const row = doneBtn.closest(".set-row");
+          const current = getSetState(exerciseId, setIndex) || { weight: "", reps: "", completed: false };
+          const newCompleted = !current.completed;
+          updateSetState(exerciseId, setIndex, { completed: newCompleted });
+          if (newCompleted) {
+            row.classList.add("completed");
+            doneBtn.textContent = "✓ Done";
+            autoStartTimerForExercise(exerciseId);
+          } else {
+            row.classList.remove("completed");
+            doneBtn.textContent = "✓ Set";
+          }
+          updateSessionProgress();
+          return;
+        }
+
+        const altBtn = event.target.closest(".alt-toggle-btn");
+        if (altBtn) {
+          const exerciseId = altBtn.dataset.exerciseId;
+          const list = exercisesContainer.querySelector(`.alt-list[data-exercise-id="${exerciseId}"]`);
+          if (!list) return;
+          const isHidden = list.style.display === "none";
+          list.style.display = isHidden ? "block" : "none";
+          altBtn.textContent = isHidden ? "Hide alternatives" : "Show alternatives";
+        }
+      });
+
+      timerStartBtn.addEventListener("click", () => {
+        const useDuration = restTimer.duration || REST_FALLBACK;
+        startTimer(useDuration);
+      });
+
+      timerResetBtn.addEventListener("click", () => {
+        stopTimer();
+      });
+    }
+
+    // ---- INIT ----
+    function initApp() {
+      appState = loadState();
+      restDefaultLabel.textContent = String(REST_FALLBACK);
+      renderTabs();
+      renderExercises();
+      updateSessionProgress();
+      attachListeners();
+      stopTimer();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
